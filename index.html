@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<!-- Desktop/Projects/nether-calc/index.html -->
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Nether Calculator</title>
+<link rel="icon" href="icon.png">
+<style>
+@font-face { font-family: "P2P"; src: url("PressStart2P.ttf"); }
+@font-face { font-family: "VT"; src: url("VT323.ttf"); }
+
+* { box-sizing: border-box; margin: 0; padding: 0; image-rendering: pixelated; }
+html, body { height: 100%; overflow: hidden; }
+body {
+  font-family: "VT", monospace; font-size: 22px; color: #fff;
+  background: #1a0808; user-select: none; cursor: default;
+}
+canvas#bg { position: fixed; inset: 0; width: 100%; height: 100%; z-index: 0; }
+#app { position: relative; z-index: 1; height: 100%; display: flex; flex-direction: column; padding: 8px; gap: 8px; }
+
+/* Minecraft-style drop shadow text */
+.mc { text-shadow: 2px 2px 0 #3f3f3f; }
+.p2p { font-family: "P2P", monospace; }
+
+/* beveled stone slot */
+.slot {
+  background: #8b8b8b; border: 3px solid; border-color: #373737 #fff #fff #373737;
+}
+.panel {
+  background: rgba(198,198,198,.94);
+  border: 3px solid; border-color: #fff #555 #555 #fff;
+  box-shadow: 0 0 0 3px #000;
+  padding: 6px 8px 8px;
+}
+.panel h2 { font: 10px "P2P"; color: #3f3f3f; margin-bottom: 6px; display: flex; align-items: center; gap: 6px; }
+.panel h2 i { width: 16px; height: 16px; display: inline-block; flex: none; }
+
+header { display: flex; align-items: center; gap: 8px; justify-content: center; padding-top: 2px; }
+header h1 { font: 13px "P2P"; color: #ffa319; text-shadow: 2px 2px 0 #5b2b00, 0 0 12px #ff5a00; letter-spacing: 1px; }
+header canvas { width: 24px; height: 24px; }
+
+.row { display: flex; gap: 6px; }
+.field { flex: 1; min-width: 0; }
+.field label { display: block; font-size: 17px; color: #3f3f3f; line-height: 14px; margin-bottom: 1px; }
+.field input {
+  width: 100%; height: 32px; background: #000; color: #fff;
+  border: 3px solid; border-color: #373737 #fff #fff #373737;
+  font: 24px "VT", monospace; padding: 0 6px; outline: none; user-select: text; cursor: text;
+}
+.field input:focus { color: #ffff55; }
+.field input::placeholder { color: #555; }
+.field input.nether-in { color: #ff8a5c; }
+.field input.nether-in:focus { color: #ffd055; }
+
+#arrows { display: flex; justify-content: center; align-items: center; gap: 10px; margin: -2px 0; }
+#arrows span { font: 10px "P2P"; color: #ffa319; text-shadow: 2px 2px 0 #5b2b00; }
+
+button {
+  font: 18px "VT", monospace; color: #e0e0e0; text-shadow: 2px 2px 0 #3f3f3f; cursor: pointer;
+  background: #7a7a7a; border: 3px solid; border-color: #fff #373737 #373737 #fff;
+  outline: 2px solid #000; outline-offset: 0; height: 30px; padding: 0 8px;
+  margin: 2px;
+}
+button:hover { background: #7d86c4; color: #ffffa0; }
+button:active { border-color: #373737 #fff #fff #373737; padding-top: 2px; }
+button.go { background: #4a8a2a; }
+button.go:hover { background: #5fb13a; }
+button.fire { background: #a33a10; }
+button.fire:hover { background: #e0561a; }
+
+.btns { display: flex; gap: 4px; }
+.btns button { flex: 1; }
+
+#portal { font-size: 19px; color: #3f3f3f; line-height: 19px; }
+#portal b { color: #6a1a8a; font-weight: normal; }
+#portal .hint { color: #555; font-size: 16px; }
+
+#chest { flex: 1; min-height: 0; display: flex; flex-direction: column; }
+#list { flex: 1; min-height: 0; overflow-y: auto; background: #8b8b8b; border: 3px solid; border-color: #373737 #fff #fff #373737; padding: 2px; }
+#list::-webkit-scrollbar { width: 10px; }
+#list::-webkit-scrollbar-track { background: #373737; }
+#list::-webkit-scrollbar-thumb { background: #c6c6c6; border: 2px solid; border-color: #fff #555 #555 #fff; }
+.spot { display: flex; align-items: center; gap: 4px; padding: 1px 3px; color: #fff; text-shadow: 2px 2px 0 #3f3f3f; font-size: 19px; cursor: pointer; }
+.spot:hover { background: rgba(255,255,255,.22); }
+.spot .n { flex: 1; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.spot .c { color: #b0b0b0; font-size: 16px; }
+.spot .x { color: #ff5555; padding: 0 4px; cursor: pointer; }
+.spot .x:hover { color: #fff; background: #a00; }
+.empty { color: #cfcfcf; font-size: 18px; padding: 6px; text-shadow: 2px 2px 0 #3f3f3f; }
+
+#lava { height: 12px; flex: none; border: 3px solid #000; width: 100%; }
+#toast { position: fixed; left: 50%; top: 10px; transform: translateX(-50%); z-index: 9; background: #1b0a2b; border: 3px solid #5a1f9a; color: #fff; padding: 4px 10px; font-size: 19px; opacity: 0; transition: opacity .25s; pointer-events: none; white-space: nowrap; text-shadow: 2px 2px 0 #3f3f3f; }
+#toast.on { opacity: 1; }
+</style>
+</head>
+<body>
+<canvas id="bg"></canvas>
+<div id="toast"></div>
+
+<div id="app">
+  <header>
+    <canvas id="ico-portal" width="8" height="8"></canvas>
+    <h1>NETHER CALC</h1>
+    <canvas id="ico-portal2" width="8" height="8"></canvas>
+  </header>
+
+  <div class="panel">
+    <h2><i id="ico-grass"></i>OVERWORLD</h2>
+    <div class="row">
+      <div class="field"><label>X</label><input id="ox" inputmode="numeric" placeholder="0" autocomplete="off"></div>
+      <div class="field"><label>Y</label><input id="oy" inputmode="numeric" placeholder="64" autocomplete="off"></div>
+      <div class="field"><label>Z</label><input id="oz" inputmode="numeric" placeholder="0" autocomplete="off"></div>
+    </div>
+  </div>
+
+  <div id="arrows"><span>&#9660; &divide;8</span><span>&#9650; &times;8</span></div>
+
+  <div class="panel">
+    <h2><i id="ico-rack"></i>THE NETHER</h2>
+    <div class="row">
+      <div class="field"><label>X</label><input id="nx" class="nether-in" inputmode="numeric" placeholder="0" autocomplete="off"></div>
+      <div class="field"><label>Y</label><input id="ny" class="nether-in" inputmode="numeric" placeholder="64" autocomplete="off"></div>
+      <div class="field"><label>Z</label><input id="nz" class="nether-in" inputmode="numeric" placeholder="0" autocomplete="off"></div>
+    </div>
+  </div>
+
+  <div class="panel" id="portal"></div>
+
+  <div class="btns">
+    <button id="copyO" title="Copy overworld coords">Copy O</button>
+    <button id="copyN" title="Copy nether coords">Copy N</button>
+    <button id="paste" class="go" title="Paste coords from F3+C">Paste</button>
+    <button id="save" class="fire" title="Save to chest">Save</button>
+  </div>
+
+  <div class="panel" id="chest">
+    <h2><i id="ico-chest"></i>CHEST</h2>
+    <div id="list"></div>
+  </div>
+
+  <canvas id="lava"></canvas>
+</div>
+
+<script>
+// ---------- texture helpers (tiny pixel art drawn at runtime) ----------
+function rng(seed) { let s = seed; return () => (s = (s * 1664525 + 1013904223) >>> 0) / 4294967296; }
+function noiseTile(ctx, w, h, base, seed, spread) {
+  const r = rng(seed);
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const d = (r() - 0.5) * spread;
+    ctx.fillStyle = `rgb(${clamp(base[0] + d)},${clamp(base[1] + d * 0.5)},${clamp(base[2] + d * 0.4)})`;
+    ctx.fillRect(x, y, 1, 1);
+  }
+}
+const clamp = v => Math.max(0, Math.min(255, v | 0));
+
+// background: netherrack, 64x64 texels scaled up
+(function () {
+  const c = document.getElementById("bg"), W = 48, H = 64;
+  c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  noiseTile(g, W, H, [112, 38, 38], 7, 46);
+  const r = rng(99);
+  for (let i = 0; i < 40; i++) { // darker veins + a few glowstone-ish flecks
+    g.fillStyle = "rgba(40,8,8,.5)"; g.fillRect((r() * W) | 0, (r() * H) | 0, 2, 1);
+  }
+  for (let i = 0; i < 6; i++) { g.fillStyle = "rgba(255,200,80,.6)"; g.fillRect((r() * W) | 0, (r() * H) | 0, 1, 1); }
+  // vignette
+  const v = g.createRadialGradient(W / 2, H / 2, 8, W / 2, H / 2, H * 0.8);
+  v.addColorStop(0, "rgba(0,0,0,0)"); v.addColorStop(1, "rgba(0,0,0,.65)");
+  g.fillStyle = v; g.fillRect(0, 0, W, H);
+})();
+
+// header icons: little nether portal frame (obsidian + swirl)
+function drawPortal(id) {
+  const g = document.getElementById(id).getContext("2d");
+  const o = "#1b0f2e", o2 = "#2d1b4d", p = "#9b30ff", p2 = "#c77dff";
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+    const edge = x === 0 || x === 7 || y === 0 || y === 7;
+    g.fillStyle = edge ? ((x + y) % 2 ? o : o2) : ((x * 3 + y * 2) % 3 ? p : p2);
+    g.fillRect(x, y, 1, 1);
+  }
+}
+drawPortal("ico-portal"); drawPortal("ico-portal2");
+
+function icon(id, fn) {
+  const c = document.createElement("canvas"); c.width = c.height = 8;
+  c.style.cssText = "width:16px;height:16px;display:block";
+  fn(c.getContext("2d")); document.getElementById(id).appendChild(c);
+}
+icon("ico-grass", g => { // grass block
+  const r = rng(3);
+  for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+    g.fillStyle = y < 3 ? `rgb(${60 + (r() * 25) | 0},${150 + (r() * 30) | 0},50)` : `rgb(${120 + (r() * 20) | 0},${82 + (r() * 14) | 0},${52 + (r() * 10) | 0})`;
+    g.fillRect(x, y, 1, 1);
+  }
+});
+icon("ico-rack", g => noiseTile(g, 8, 8, [125, 45, 45], 11, 50));
+icon("ico-chest", g => {
+  g.fillStyle = "#8b5a2b"; g.fillRect(0, 1, 8, 7);
+  g.fillStyle = "#5e3a18"; g.fillRect(0, 1, 8, 1); g.fillRect(0, 4, 8, 1); g.fillRect(0, 7, 8, 1);
+  g.fillStyle = "#d8d8d8"; g.fillRect(3, 3, 2, 2);
+});
+
+// lava strip animation
+(function () {
+  const c = document.getElementById("lava"), W = 80, H = 4;
+  c.width = W; c.height = H;
+  const g = c.getContext("2d");
+  const cols = ["#c8300a", "#e8570c", "#ff8a14", "#ffc13a", "#ffe27a"];
+  let t = 0;
+  function frame() {
+    for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+      const n = Math.sin(x * 0.45 + t * 1.3) + Math.sin(y * 1.7 - t * 1.7 + x * 0.2) + Math.sin((x + y) * 0.3 + t * 0.9);
+      g.fillStyle = cols[Math.max(0, Math.min(4, ((n + 3) / 6 * 5) | 0))];
+      g.fillRect(x, y, 1, 1);
+    }
+    t += 0.05; requestAnimationFrame(frame);
+  }
+  frame();
+})();
+
+// ---------- calculator ----------
+const $ = id => document.getElementById(id);
+const ids = ["ox", "oy", "oz", "nx", "ny", "nz"];
+const parse = s => { const n = parseFloat(String(s).replace(/,/g, "")); return isNaN(n) ? null : n; };
+const set = (id, v) => { $(id).value = v === null ? "" : String(Math.round(v * 100) / 100); };
+const fl = Math.floor;
+
+function fromOver() {
+  const x = parse($("ox").value), z = parse($("oz").value), y = parse($("oy").value);
+  set("nx", x === null ? null : fl(x / 8));
+  set("nz", z === null ? null : fl(z / 8));
+  if (y !== null) set("ny", y); else set("ny", null);
+  render();
+}
+function fromNether() {
+  const x = parse($("nx").value), z = parse($("nz").value), y = parse($("ny").value);
+  set("ox", x === null ? null : x * 8);
+  set("oz", z === null ? null : z * 8);
+  if (y !== null) set("oy", y); else set("oy", null);
+  render();
+}
+function render() {
+  const nx = parse($("nx").value), nz = parse($("nz").value), ox = parse($("ox").value), oz = parse($("oz").value), ny = parse($("ny").value);
+  const p = $("portal");
+  if (nx === null || nz === null) {
+    p.innerHTML = `<div class="hint">Type coords on either side. Or press <b>Paste</b> after F3+C.</div>`;
+    return;
+  }
+  // overworld block range that links to the same nether column
+  const ox0 = fl(nx) * 8, oz0 = fl(nz) * 8;
+  let warn = "";
+  if (ny !== null && (ny < 1 || ny > 120)) warn = `<div style="color:#a00">Nether Y ${ny} is out of range (portals live ~1 to 120).</div>`;
+  const dist = ox !== null && oz !== null ? Math.round(Math.hypot(ox, oz)) : null;
+  p.innerHTML =
+    `Build portal at: <b>${fl(nx)}, ${ny ?? "?"}, ${fl(nz)}</b>` +
+    `<div class="hint">Overworld cell: ${ox0}..${ox0 + 7}, ${oz0}..${oz0 + 7}` +
+    (dist !== null ? ` &middot; ${dist} from origin` : "") + `</div>` + warn;
+}
+
+["ox", "oy", "oz"].forEach(id => $(id).addEventListener("input", fromOver));
+["nx", "ny", "nz"].forEach(id => $(id).addEventListener("input", fromNether));
+
+// pasting a coordinate string into any box fills the overworld side (or nether if the box is nether)
+function parseCoordText(t) {
+  // F3+C:  /execute in minecraft:overworld run tp @s 123.5 64.0 -89.2 90.0 12.0
+  const m = t.match(/tp\s+@s\s+(-?[\d.]+)\s+(-?[\d.]+)\s+(-?[\d.]+)/i) || t.match(/(-?\d+(?:\.\d+)?)[\s,/]+(-?\d+(?:\.\d+)?)[\s,/]+(-?\d+(?:\.\d+)?)/);
+  if (!m) return null;
+  const dim = /the_nether|nether/i.test(t) ? "n" : "o";
+  return { x: Math.floor(+m[1]), y: Math.floor(+m[2]), z: Math.floor(+m[3]), dim };
+}
+function applyPasted(t, forceDim) {
+  const r = parseCoordText(t);
+  if (!r) return toast("No coords found");
+  const d = forceDim || r.dim;
+  set(d + "x", r.x); set(d + "y", r.y); set(d + "z", r.z);
+  d === "o" ? fromOver() : fromNether();
+  toast(d === "o" ? "Overworld coords in" : "Nether coords in");
+}
+ids.forEach(id => $(id).addEventListener("paste", e => {
+  const t = (e.clipboardData || window.clipboardData).getData("text");
+  if (parseCoordText(t)) { e.preventDefault(); applyPasted(t, id[0]); }
+}));
+$("paste").onclick = async () => {
+  try { applyPasted(await navigator.clipboard.readText()); } catch { toast("Clipboard blocked, paste in a box"); }
+};
+
+// tab order / enter hops to next
+ids.forEach((id, i) => $(id).addEventListener("keydown", e => { if (e.key === "Enter") ($(ids[(i + 1) % 6])).focus(); }));
+
+// copy
+function copyTxt(t, msg) { navigator.clipboard.writeText(t).then(() => toast(msg)); }
+const v = id => $(id).value || "0";
+$("copyO").onclick = () => copyTxt(`${v("ox")} ${v("oy") === "0" ? 64 : v("oy")} ${v("oz")}`, "Overworld copied");
+$("copyN").onclick = () => copyTxt(`${v("nx")} ${v("ny") === "0" ? 64 : v("ny")} ${v("nz")}`, "Nether copied");
+
+// toast
+let tt;
+function toast(m) { const t = $("toast"); t.textContent = m; t.classList.add("on"); clearTimeout(tt); tt = setTimeout(() => t.classList.remove("on"), 1400); }
+
+// ---------- chest (saved spots, localStorage) ----------
+const KEY = "nethercalc.spots";
+const load = () => { try { return JSON.parse(localStorage.getItem(KEY)) || []; } catch { return []; } };
+const store = a => localStorage.setItem(KEY, JSON.stringify(a));
+function drawList() {
+  const a = load(), el = $("list");
+  if (!a.length) { el.innerHTML = `<div class="empty">Empty. Fill in coords, hit Save.</div>`; return; }
+  el.innerHTML = "";
+  a.forEach((s, i) => {
+    const d = document.createElement("div"); d.className = "spot";
+    d.innerHTML = `<span class="n"></span><span class="c">${s.ox}, ${s.oz}</span><span class="x" title="Delete">x</span>`;
+    d.querySelector(".n").textContent = s.name;
+    d.onclick = e => {
+      if (e.target.classList.contains("x")) { a.splice(i, 1); store(a); drawList(); return; }
+      set("ox", s.ox); set("oy", s.oy); set("oz", s.oz); fromOver(); toast("Loaded " + s.name);
+    };
+    el.appendChild(d);
+  });
+}
+$("save").onclick = () => {
+  const ox = parse($("ox").value), oz = parse($("oz").value);
+  if (ox === null || oz === null) return toast("Need coords first");
+  const name = prompt("Name this spot:", "Base");
+  if (!name) return;
+  const a = load(); a.unshift({ name, ox, oy: parse($("oy").value) ?? 64, oz }); store(a); drawList(); toast("Saved");
+};
+drawList(); render();
+$("ox").focus();
+</script>
+</body>
+</html>
