@@ -105,7 +105,7 @@
     icon: g => spr(g, ["gggggggg", "gddggdgg", "gdeggege", "gggggggg", "gggeggdg", "gdgggggg", "gggdggeg", "gggggggg"], { g: "#58c83a", d: "#3f9a28", e: "#fff" }),
     init() {
       view.cx = num(G("cx").value) || 0; view.cz = num(G("cz").value) || 0; view.cs = num(G("cs").value) || 16;
-      ["ed", "seed", "lslime", "lgrid"].forEach(id => G(id).addEventListener("input", () => { G("seed").disabled = G("ed").value === "bedrock"; G("seed").placeholder = G("ed").value === "bedrock" ? "Bedrock slime chunks ignore the seed" : "World seed (number or text)"; draw(); }));
+      ["ed", "seed", "lslime", "lgrid"].forEach(id => G(id).addEventListener("input", () => { G("seed").disabled = false; G("seed").placeholder = G("ed").value === "bedrock" ? "Seed (Bedrock slime chunks do not use it)" : "World seed (number or text)"; draw(); }));
       G("lslime").addEventListener("change", draw); G("lgrid").addEventListener("change", draw);
       cv.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
       cv.addEventListener("pointermove", e => {
