@@ -14,6 +14,9 @@ anvil planner, brewing chart, redstone tick converter. One tab per tool. Runs in
 |---|---|
 | index.html / style.css | shell, all tab markup, theme |
 | core.js | state + autosave, tabs, fullscreen scaling, background art |
+| slime-algo.js | pure slime chunk math (Java Random + Bedrock MT19937), testable in node |
+| seedmap.js | Seed Map tab: pan/zoom chunk map, layers, AFK spot finder |
+| blueprints.js | Blueprints tab: layer-by-layer 2D builds, built-in designs, editor |
 | nether.js, circle.js, materials.js, waypoints.js, enchant.js, potions.js, redstone.js | one tool each (register with `TOOLS.push`) |
 
 ## Autosave
@@ -25,7 +28,10 @@ Everything lives in `localStorage["mct.v1"]`:
 Old `nethercalc.spots` (v1 chest) is imported once into the "Main" world.
 
 ## Tab ids and element prefixes
-nether `n_` · circle `c_` · mats `m_` · wp `w_` · ench `e_` · potion `p_` · redstone `r_`
+nether `n_` · circle `c_` · mats `m_` · wp `w_` · ench `e_` · potion `p_` · redstone `r_` · map `s_` · bp `b_`
+
+- `ST.x.bps`: your own blueprints `[{id,name,cat,layers:[{n,rows:[[token]]}],steps,notes}]`. Token = `CODE` or `CODE:<dir><extra>` (dir e/w/n/s/u/d).
+- Map view saved in `s_cx s_cz s_cs` (chunk centre + pixels per chunk).
 
 ## Rules baked in (Java edition)
 - Nether: x/8, z/8 floored, Y unchanged.

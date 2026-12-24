@@ -102,3 +102,13 @@ header { position: relative; }
 html { background: #1a0808; }
 #app { margin: 0 auto; }
 .panel.info { display: block; }
+#s_cv { cursor: grab; touch-action: none; width: 100%; image-rendering: pixelated; }
+#s_cv:active { cursor: grabbing; }
+textarea.in { height: auto; padding: 4px 5px; font-size: 19px; line-height: 19px; resize: none; }
+#b_cv { max-width: 100%; cursor: crosshair; }
+.chip { display: inline-block; min-width: 26px; text-align: center; padding: 0 3px; margin-right: 5px; color: #fff; text-shadow: 1px 1px 0 #000; border: 2px solid rgba(0,0,0,.5); font-size: 17px; }
+.legrow { display: inline-block; width: 49%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: 17px; }
+.conf { font: 8px "P2P"; padding: 3px 4px 2px; color: #fff; margin-left: 4px; vertical-align: middle; }
+.conf.sure { background: #3a8a2a; } .conf.test { background: #b07a10; }
+.layerbtn { flex: 1; margin: 2px 1px; padding: 0 2px; }
+.layerbtn.on { background: #4a8a2a; color: #ffff80; border-color: #373737 #fff #fff #373737; }

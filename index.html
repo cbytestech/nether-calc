@@ -195,6 +195,69 @@
       <div class="panel info" id="r_ref"></div>
     </section>
 
+
+    <!-- ===== SEED MAP ===== -->
+    <section class="tab" id="t-map">
+      <div class="panel">
+        <h2>WORLD</h2>
+        <div class="seg" data-in="s_ed"><button data-v="java">Java</button><button data-v="bedrock">Bedrock</button></div>
+        <input type="hidden" id="s_ed" data-s value="java">
+        <input class="in txt" id="s_seed" data-s placeholder="World seed (Java)" autocomplete="off">
+        <div class="row">
+          <label class="chk"><input type="checkbox" id="s_lslime" data-s checked> Slime chunks</label>
+          <label class="chk"><input type="checkbox" id="s_lgrid" data-s checked> Grid</label>
+        </div>
+      </div>
+      <div class="gridwrap"><canvas id="s_cv" width="340" height="270"></canvas></div>
+      <input type="hidden" id="s_cx" data-s value="0"><input type="hidden" id="s_cz" data-s value="0"><input type="hidden" id="s_cs" data-s value="16">
+      <div class="row">
+        <input class="in" id="s_gx" data-s inputmode="numeric" placeholder="X" autocomplete="off">
+        <input class="in" id="s_gz" data-s inputmode="numeric" placeholder="Z" autocomplete="off">
+        <button id="s_go" class="go">Go</button>
+        <button id="s_zout">-</button><button id="s_zin">+</button>
+      </div>
+      <div class="btns"><button id="s_origin">Origin</button><button id="s_afk" class="fire">Best AFK spot</button><button id="s_save">Save</button></div>
+      <div class="panel info" id="s_info"></div>
+    </section>
+
+
+    <!-- ===== BLUEPRINTS ===== -->
+    <section class="tab" id="t-bp">
+      <div class="panel" id="b_view">
+        <h2>BUILD</h2>
+        <select class="in" id="b_pick" data-s></select>
+        <div class="row" id="b_layers"></div>
+      </div>
+      <div class="gridwrap"><canvas id="b_cv" width="340" height="200"></canvas></div>
+      <div class="hint" id="b_hov">Top-down view. Step through the layers from the bottom up.</div>
+      <div class="panel info" id="b_leg"></div>
+      <div class="panel info" id="b_info"></div>
+      <div class="btns" id="b_btns">
+        <button id="b_new" class="go">New</button><button id="b_edit">Edit</button><button id="b_del" class="fire">Del</button>
+        <button id="b_exp">Export</button><button id="b_imp">Import</button>
+      </div>
+      <div class="panel" id="b_ed" style="display:none">
+        <h2>EDITOR</h2>
+        <input class="in txt" id="b_name" placeholder="Build name" autocomplete="off">
+        <div class="row">
+          <div class="field"><label>WIDTH</label><input class="in" id="b_w" inputmode="numeric" value="8"></div>
+          <div class="field"><label>DEPTH</label><input class="in" id="b_h" inputmode="numeric" value="6"></div>
+          <div class="field" style="flex:2"><label>LAYER NAME</label><input class="in txt" id="b_lname" autocomplete="off"></div>
+        </div>
+        <div class="btns"><button id="b_ladd">+ Layer</button><button id="b_ldel">- Layer</button></div>
+        <div class="row">
+          <div class="field" style="flex:2"><label>BLOCK (left click paints, right click erases)</label><select class="in" id="b_blk"></select></div>
+          <div class="field"><label>FACING</label><select class="in" id="b_dir"><option value="">none</option><option value="e">east &rarr;</option><option value="w">west &larr;</option><option value="n">north &uarr;</option><option value="s">south &darr;</option><option value="u">up</option><option value="d">down</option></select></div>
+          <div class="field" style="flex:.6"><label>NUM</label><input class="in" id="b_ex" placeholder="2" autocomplete="off"></div>
+        </div>
+        <label class="lbl">BUILD STEPS (one per line)</label>
+        <textarea class="in" id="b_steps" rows="4"></textarea>
+        <label class="lbl">NOTES</label>
+        <textarea class="in" id="b_notes" rows="2"></textarea>
+        <div class="btns"><button id="b_save" class="go">Save</button><button id="b_cancel">Cancel</button></div>
+      </div>
+    </section>
+
   </main>
   <canvas id="lava"></canvas>
 </div>
@@ -207,6 +270,9 @@
 <script src="enchant.js"></script>
 <script src="potions.js"></script>
 <script src="redstone.js"></script>
+<script src="slime-algo.js"></script>
+<script src="seedmap.js"></script>
+<script src="blueprints.js"></script>
 <script>boot();</script>
 </body>
 </html>
