@@ -4,7 +4,7 @@
   const G = id => $("n_" + id), fl = Math.floor;
   const set = (id, v) => { G(id).value = v === null ? "" : String(Math.round(v * 100) / 100); };
   const val = id => num(G(id).value);
-  const keep = id => G(id).dispatchEvent(new Event("input")); // so autosave sees programmatic writes
+  const keep = id => { ST.f[G(id).id] = G(id).value; save(); }; // autosave programmatic writes (no event, or the two sides retrigger each other forever)
 
   function fromOver() {
     const x = val("ox"), z = val("oz"), y = val("oy");
