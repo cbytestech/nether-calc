@@ -5,7 +5,7 @@
 <meta charset="utf-8">
 <title>Minecraft Toolkit</title>
 <link rel="icon" href="icon.png">
-<link rel="stylesheet" href="style.css">
+<script>document.write('<link rel="stylesheet" href="style.css?v='+Date.now()+'">')</script>
 </head>
 <body>
 <canvas id="bg"></canvas>
@@ -258,21 +258,12 @@
       </div>
     </section>
 
+    <div class="hint" id="build" style="text-align:center;margin-top:4px"></div>
   </main>
   <canvas id="lava"></canvas>
 </div>
 
-<script src="core.js"></script>
-<script src="nether.js"></script>
-<script src="circle.js"></script>
-<script src="materials.js"></script>
-<script src="waypoints.js"></script>
-<script src="enchant.js"></script>
-<script src="potions.js"></script>
-<script src="redstone.js"></script>
-<script src="slime-algo.js"></script>
-<script src="seedmap.js"></script>
-<script src="blueprints.js"></script>
+<script>["core","nether","circle","materials","waypoints","enchant","potions","redstone","slime-algo","seedmap","blueprints"].forEach(function(n){document.write('<script src="'+n+'.js?v='+Date.now()+'"><\/script>')})</script>
 <script>boot();</script>
 </body>
 </html>

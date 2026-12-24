@@ -69,7 +69,9 @@ function show(id) {
     if (on) { $("title").textContent = t.name; if (t.onShow) t.onShow(); }
   });
 }
+const BUILD = "2026-12-23 d (typing-freeze fix)";
 function boot() {
+  $("build").textContent = "build " + BUILD;
   buildTabs(); bindAll(); segs();
   TOOLS.forEach(t => t.init && t.init());
   const h = (location.hash.match(/tab=(\w+)/) || [])[1];
