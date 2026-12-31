@@ -1,4 +1,4 @@
-# .github/workflows/build-windows.yml : builds the Windows installer (Minecraft-Toolkit-Setup-<version>.exe)
+# .github/workflows/build-windows.yml : builds the Windows installer (Minecraft-Toolkit-Setup-<version>.exe) and, on a tag, the Linux AppImage
 # Run it from the Actions tab (Run workflow) for a test build (Artifacts), or push a tag like v1.0.0 to build and publish a GitHub Release with the .exe attached.
 name: Build Windows installer
 on:
@@ -31,3 +31,21 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: gh release create "${{ github.ref_name }}" dist/Minecraft-Toolkit-Setup-*.exe dist/latest.yml dist/*.blockmap --title "Minecraft Toolkit ${{ github.ref_name }}" --generate-notes
+  linux:
+    needs: build
+    if: startsWith(github.ref, 'refs/tags/v')
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:linux
+      - name: Add the AppImage to the release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release upload "${{ github.ref_name }}" dist/Minecraft-Toolkit-*-linux.AppImage dist/latest-linux.yml

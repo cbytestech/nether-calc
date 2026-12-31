@@ -8,7 +8,8 @@
   "private": true,
   "scripts": {
     "start": "electron .",
-    "dist:win": "electron-builder --win nsis --x64 --publish never"
+    "dist:win": "electron-builder --win nsis --x64 --publish never",
+    "dist:linux": "electron-builder --linux AppImage --x64 --publish never"
   },
   "devDependencies": {
     "electron": "^33.0.0",
@@ -49,7 +50,13 @@
       "owner": "cbytestech",
       "repo": "nether-calc"
     },
-    "artifactName": "Minecraft-Toolkit-Setup-${version}.${ext}"
+    "artifactName": "Minecraft-Toolkit-Setup-${version}.${ext}",
+    "linux": {
+      "target": "AppImage",
+      "icon": "icon.png",
+      "category": "Game",
+      "artifactName": "Minecraft-Toolkit-${version}-linux.${ext}"
+    }
   },
   "dependencies": {
     "electron-updater": "^6.8.11"
