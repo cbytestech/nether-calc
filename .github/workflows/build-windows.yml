@@ -30,4 +30,4 @@ jobs:
         shell: bash
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "${{ github.ref_name }}" dist/Minecraft-Toolkit-Setup-*.exe --title "Minecraft Toolkit ${{ github.ref_name }}" --generate-notes
+        run: gh release create "${{ github.ref_name }}" dist/Minecraft-Toolkit-Setup-*.exe dist/latest.yml dist/*.blockmap --title "Minecraft Toolkit ${{ github.ref_name }}" --generate-notes

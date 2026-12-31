@@ -1,5 +1,6 @@
 // desktop/main.js : Electron wrapper for the Minecraft Toolkit (Windows installer build)
-const { app, BrowserWindow, Menu } = require("electron");
+const { app, BrowserWindow, Menu, ipcMain } = require("electron");
+const { autoUpdater } = require("electron-updater");
 const path = require("path");
 
 if (!app.requestSingleInstanceLock()) app.quit();           // one window only
@@ -13,7 +14,7 @@ function createWindow() {
     icon: path.join(__dirname, "..", "icon.png"),
     backgroundColor: "#1a1410",
     autoHideMenuBar: true,
-    webPreferences: { contextIsolation: true, sandbox: true },
+    webPreferences: { contextIsolation: true, sandbox: true, preload: path.join(__dirname, "preload.js") },
   });
   win.loadFile(path.join(__dirname, "..", "index.html"));
   win.webContents.on("before-input-event", (e, input) => {   // F11 toggles fullscreen (the app also has FS button and F key)
@@ -21,6 +22,22 @@ function createWindow() {
   });
 }
 
-app.whenReady().then(createWindow);
+// ---------- updates: checks GitHub Releases (public repo), banner in the page does the rest ----------
+const send = (s) => { if (win && !win.isDestroyed()) win.webContents.send("upd:status", s); };
+autoUpdater.autoDownload = false;
+autoUpdater.on("update-available", (i) => send({ state: "available", version: i.version }));
+autoUpdater.on("download-progress", (p) => send({ state: "progress", percent: Math.round(p.percent) }));
+autoUpdater.on("update-downloaded", () => send({ state: "ready" }));
+autoUpdater.on("error", () => send({ state: "error" }));
+const checkNow = () => { if (app.isPackaged) autoUpdater.checkForUpdates().catch(() => {}); };
+ipcMain.on("upd:check", checkNow);
+ipcMain.on("upd:download", () => autoUpdater.downloadUpdate().catch(() => send({ state: "error" })));
+ipcMain.on("upd:install", () => autoUpdater.quitAndInstall());
+
+app.whenReady().then(() => {
+  createWindow();
+  win.webContents.once("did-finish-load", () => setTimeout(checkNow, 3000));
+  setInterval(checkNow, 6 * 60 * 60 * 1000);
+});
 app.on("second-instance", () => { if (win) { if (win.isMinimized()) win.restore(); win.focus(); } });
 app.on("window-all-closed", () => app.quit());

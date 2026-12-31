@@ -1,7 +1,7 @@
 {
   "name": "minecraft-toolkit",
   "productName": "Minecraft Toolkit",
-  "version": "1.0.0",
+  "version": "1.1.0",
   "description": "Nether calc, circle planner, materials, waypoints, anvil, potions, redstone ticks, seed map and blueprints in one small window.",
   "author": "CookieBytes Technologies",
   "main": "desktop/main.js",
@@ -27,6 +27,7 @@
       "*.ttf",
       "icon.png",
       "desktop/main.js",
+      "desktop/preload.js",
       "!make-*",
       "!node_modules/.cache"
     ],
@@ -43,6 +44,14 @@
       "installerIcon": "windows/icon.ico",
       "uninstallerIcon": "windows/icon.ico"
     },
+    "publish": {
+      "provider": "github",
+      "owner": "cbytestech",
+      "repo": "nether-calc"
+    },
     "artifactName": "Minecraft-Toolkit-Setup-${version}.${ext}"
+  },
+  "dependencies": {
+    "electron-updater": "^6.8.11"
   }
 }
