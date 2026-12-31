@@ -18,6 +18,7 @@
     P: ["Piston", "#a08050", "P", "arrow = where the head extends"], SP: ["Sticky piston", "#6a9a50", "SP", "arrow = where the head extends"],
     LV: ["Lever", "#7a5a30", "LV", ""], BT: ["Button", "#9a9a9a", "BT", ""], PL: ["Pressure plate", "#aaaaaa", "PP", ""],
     RL: ["Rail", "#a89060", "RL", ""], PR: ["Powered rail", "#d8b040", "PR", ""], DT: ["Detector rail", "#c05050", "DT", ""], AR: ["Activator rail", "#b04040", "AR", ""],
+    CP: ["Carpet", "#e8e8e8", "CP", ""], DB: ["Dripstone block", "#8a6248", "DB", ""], PD: ["Pointed dripstone", "#a8805e", "PD", "hangs down from the dripstone block above it"],
     TD: ["Trapdoor", "#7a5c34", "TD", ""], SL: ["Slab", "#9a9a9a", "SL", ""], MS: ["Mob spawner", "#1c2a3a", "MS", ""],
     MC: ["Minecart", "#4a6a8a", "MC", ""], LA: ["Redstone lamp", "#e0c070", "LA", ""], SB: ["Slime block", "#58c83a", "SB", ""], W: ["Water", "#3a6ad0", "W", ""], GL: ["Glass", "#bfe0e8", "GL", ""]
   };
@@ -71,35 +72,41 @@
     }
     ,{
       id: "b5", cat: "Mob farms", name: "Tower mob farm (no spawner, 3x3 shaft)", conf: "test",
-      desc: "Hostile mobs spawn on a dark platform up in the air, get pushed by water along three-wide channels into a 3x3 shaft, and fall to a hopper floor with a chest. Built from a short video plus Norm's changes: 3x3 shaft instead of 2x2, three-wide water channels, trapdoors only along the platform edges.",
+      desc: "Hostile mobs spawn on a dark platform up in the air, get pushed by water along three-wide channels into a 3x3 shaft, and drop onto slabs over a hopper floor with three double chests at the front. Built from a short video plus Norm's changes: 3x3 shaft, three-wide channels, trapdoors only on the blocks beside the water, three front chests.",
       layers: [
-        { n: "Chest (y -1), one block under the middle hopper", rows: grid([". . .", ". CH .", ". . ."]) },
-        { n: "Hoppers (y 0), all flow to the middle one", rows: grid(["H:e H:s H:w", "H:e H:d H:w", "H:e H:n H:w"]) },
-        { n: "Shaft walls (y 1 to 21, repeat 21 times)", rows: grid(["S S S S S", "S . . . S", "S . . . S", "S . . . S", "S S S S S"]) },
-        { n: "Platform floor (y 22)", rows: sq(19, (x, z) => (x >= 8 && x <= 10 && z >= 8 && z <= 10) ? "." : "S") },
-        { n: "Water channels, 3 wide (y 23)", rows: sq(19, (x, z) => {
-          if (x >= 8 && x <= 10 && z >= 8 && z <= 10) return ".";
-          if ((z >= 8 && z <= 10) || (x >= 8 && x <= 10)) return "W";
+        { n: "Hoppers and chests (y 0). Front is the bottom of the screen", rows: grid(["H:s H:s H:s", "H:s H:s H:s", "H:s H:s H:s", "CH CH CH", "CH CH CH"]) },
+        { n: "Slabs over the hoppers and the first chest block (y 1)", rows: grid(["SL SL SL", "SL SL SL", "SL SL SL", "SL SL SL", ". . ."]) },
+        { n: "Shaft walls (y 2 to 21, repeat 20 times). 3x3 open inside", rows: grid(["S S S S S", "S . . . S", "S . . . S", "S . . . S", "S S S S S"]) },
+        { n: "Platform floor (y 22)", rows: sq(21, (x, z) => {
+          if (x === 0 || z === 0 || x === 20 || z === 20) return ".";
+          return (x >= 9 && x <= 11 && z >= 9 && z <= 11) ? "." : "S"; }) },
+        { n: "Water channels, 3 wide (y 23)", rows: sq(21, (x, z) => {
+          if (x === 0 || z === 0 || x === 20 || z === 20) return ".";
+          if (x >= 9 && x <= 11 && z >= 9 && z <= 11) return ".";
+          if ((z >= 9 && z <= 11) || (x >= 9 && x <= 11)) return "W";
           return "S"; }) },
-        { n: "Trapdoors and outer wall (y 24)", rows: sq(19, (x, z) => {
-          const edge = x === 0 || z === 0 || x === 18 || z === 18, inner = x === 1 || z === 1 || x === 17 || z === 17;
-          if (x >= 8 && x <= 10 && z >= 8 && z <= 10) return ".";
-          if ((z >= 8 && z <= 10) || (x >= 8 && x <= 10)) return edge ? "S" : "TD";
-          if (edge) return "S"; return inner ? "TD" : "."; }) },
-        { n: "Outer wall (y 25 and 26, repeat)", rows: sq(19, (x, z) => (x === 0 || z === 0 || x === 18 || z === 18) ? "S" : ".") },
-        { n: "Roof (y 27)", rows: sq(19, () => "S") }
+        { n: "Trapdoors beside the water, and outer wall (y 24)", rows: sq(21, (x, z) => {
+          if (x === 0 || z === 0 || x === 20 || z === 20) return "S";
+          if (x >= 9 && x <= 11 && z >= 9 && z <= 11) return ".";
+          const hArm = x <= 8 || x >= 12, vArm = z <= 8 || z >= 12;
+          if (hArm && (z === 8 || z === 12) && x >= 1 && x <= 19 && !(x >= 9 && x <= 11)) return "TD";
+          if (vArm && (x === 8 || x === 12) && z >= 1 && z <= 19 && !(z >= 9 && z <= 11)) return "TD";
+          return "."; }) },
+        { n: "Outer wall (y 25 and 26, repeat)", rows: sq(21, (x, z) => (x === 0 || z === 0 || x === 20 || z === 20) ? "S" : ".") },
+        { n: "Roof (y 27)", rows: sq(21, () => "S") }
       ],
       steps: [
-        "Dig one block down. Put a chest in the hole, then a hopper on top of it pointing down.",
-        "Ring the middle hopper with 8 more hoppers, each pointing toward the middle one (layer 2). Every hopper then drains into the middle one and down into the chest.",
-        "Build a 5x5 hollow pillar around the hoppers, 3x3 open inside, 21 blocks tall (layers 3).",
-        "Top it with the 19x19 platform floor, leaving the 3x3 shaft open in the middle.",
-        "Cut three-wide channels from each edge to the shaft. Water sources go at the outer end of each channel (layer 5). Water runs toward the shaft.",
-        "Cover each channel with trapdoors. Put trapdoors along the platform edges only, not scattered over the corner areas (layer 6).",
-        "Build the outer wall 3 high and cap it with the roof. Keep it dark: no torches, and light up the area around the tower so nothing spawns on the ground.",
-        "AFK spot: stand 24 to 32 blocks from the platform (see notes). Do not stand under it."
+        "Dig down 2 so the hoppers and chests sit flush with the ground. Front is the side you will stand on.",
+        "Layer 1: three columns of three hoppers, all pointing toward the front. Each column ends at a double chest, placed lengthwise pointing away from the shaft. Back hopper feeds the middle hopper, which feeds the front hopper, which feeds the chest.",
+        "Layer 2: bottom slabs on top of all nine hoppers, and on the first block of each chest. Mobs land on the slabs; the hoppers underneath pick the drops up off the slabs.",
+        "Build the 5x5 hollow pillar, 3x3 open inside, from y 2 up to y 21 (layer 3).",
+        "Lay the 19x19 platform floor on top, leaving the 3x3 shaft open (layer 4). The outer ring of the 21x21 grid is the wall footprint, not the floor.",
+        "Cut three-wide channels from each platform edge to the shaft. Put water sources at the outer end of each channel (layer 5).",
+        "Put trapdoors on the blocks directly beside the water, along the full length of each channel (layer 6). Nothing goes over the water or in the corner areas.",
+        "Build the outer wall 3 high (y 24 to 26) and cap it with the roof. Keep it dark: no torches, and light up the ground around the tower so nothing spawns there.",
+        "AFK spot: stand 24 to 32 blocks from the platform, not under it (see notes)."
       ],
-      notes: "TEST FIRST in Creative. Layout is my reading of the video plus your changes, not a copy of a tested build; the video never shows a top-down of the water, so check that all three channels flow into the shaft.<br><br>AFK SPOT (from the Clippych video, not tested): hostile mobs never spawn within 24 blocks of you, so standing under the platform shuts it off. Stand 24 to 32 blocks away: mobs still spawn, and the video says they keep moving inside 32 and freeze past it. Build high (Y 192) over an ocean so the 128-block range does not reach dark caves, which would fill the mob cap. Keep the fall around 22 blocks so mobs survive on half a heart for a one-hit kill (XP only drops if you kill them)."
+      notes: "TEST FIRST in Creative. This is my reading of the video plus your changes, and it never shows the base up close, so check these: (1) whether chests under the end of the slab still open, (2) that all three water channels flow into the shaft.<br><br>TRAPDOOR COUNT: 8 per side of each channel, 16 per channel, 64 total on paper. The four blocks diagonal to the shaft sit beside two channels at once, so you actually place 60.<br><br>AFK SPOT (from the Clippych video, not tested): hostile mobs never spawn within 24 blocks of you, so standing under the platform shuts it off. Stand 24 to 32 blocks away: mobs still spawn, and the video says they keep moving inside 32 and freeze past it. Build high (Y 192) over an ocean so the 128-block range does not reach dark caves, which would fill the mob cap. Keep the fall near 22 blocks so mobs survive on half a heart for a one-hit kill (XP only drops if you kill them)."
     }
     ,{
       id: "b6", cat: "Mob farms", name: "Spawner cage farm (zombie or skeleton)", conf: "test",
@@ -124,6 +131,30 @@
         "Remove every torch, including the one on the spawner. Put a slab on top of the spawner."
       ],
       notes: "TEST FIRST. From a short video (Marcor). It never shows a top-down view, so the exact water spots are my best reading: check the water pushes everything to the hole. Mobs only spawn in the dark, and a spawner stops when you are more than 16 blocks away. Light the room's outside, not inside."
+    }
+    ,{
+      id: "b7", cat: "Farms", name: "Dripstone farm, automatic (Bedrock 1.21+)", conf: "test",
+      desc: "Four rows side by side. Pointed dripstone hangs under a dripstone block that has water above it, and slowly grows downward. An observer sees it grow, a piston breaks the tip, and the drop falls onto a carpet over a hopper into a chest. Source: HaakonPlayer77 on YouTube (Bedrock, Pocket, PS4, Xbox). Layers read back (top of the screen) to front (bottom, where the chests are).",
+      layers: [
+        { n: "Ground level (y 0): block, hopper, chest", rows: grid(["S . . . . S", "S S S S S S", "S H:s H:s H:s H:s S", "S CH CH CH CH S"]) },
+        { n: "Block and carpet (y 1)", rows: grid(["S . . . . S", "S S S S S S", "S CP CP CP CP S", "S . . . . S"]) },
+        { n: "Piston and back block (y 2)", rows: grid(["S S S S S S", "S P:s P:s P:s P:s S", "S . . . . S", "S . . . . S"]) },
+        { n: "Observer, dust and pointed dripstone (y 3)", rows: grid(["S D D D D S", "S O:s O:s O:s O:s S", "S PD PD PD PD S", "S . . . . S"]) },
+        { n: "Dripstone blocks (y 4)", rows: grid(["S . . . . S", "S GL GL GL GL S", "S DB DB DB DB S", "S GL GL GL GL S"]) },
+        { n: "Water room (y 5)", rows: grid(["S . . . . S", "S GL GL GL GL S", "S W W W W S", "S GL GL GL GL S"]) }
+      ],
+      steps: [
+        "One row first. On the ground put a chest, with a hopper going into it from the back (hopper points at the chest).",
+        "Behind the hopper place a solid block, with another solid block on top of it, and a piston on top of that second block facing the space above the hopper.",
+        "Put a carpet on top of the hopper.",
+        "Behind the piston at piston height, place a solid block. Put redstone dust on top of that block.",
+        "Put an observer on top of the piston, facing the same way as the piston. Its back (the red dot) must point at the dust.",
+        "Above the observer, put a temporary block, then a dripstone block above that (in line with the carpet and hopper, not the observer). Remove the temporary block. Put a second temporary block on top of the dripstone block, ring the dripstone block with glass or blocks on four sides to make a small room, then remove the temporary block.",
+        "Fill the room with water, then put a pointed dripstone pointing down from the underside of the dripstone block.",
+        "To widen it: repeat everything three more times side by side (four rows). Extend the dripstone blocks and the water room across all four, and make the water an infinite source. Put a pointed dripstone under every dripstone block.",
+        "Wall the sides and front so pushed pointed dripstone does not fly out. Leave the chests reachable."
+      ],
+      notes: "TEST FIRST. Read from the video's picture, not a copy of a tested plan: the narrator's words were auto-transcribed with errors (carpet, redstone, observer). Dripstone grows by random ticks and is very slow, so this pays off only near where you spend your time.<br><br>The video's own cheaper tip: place a pointed dripstone on a dripstone block with water above it, then harvest by hand. Dripstone blocks within about 11 blocks of the ground also grow a stalagmite up from the ground. Break all the ground ones, then look up and break the hanging ones."
     }
   ];
 
