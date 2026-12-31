@@ -38,7 +38,7 @@
     G("layerbox").style.display = flat ? "none" : "block";
     const sl = G("layer"); sl.max = N;
     const li = Math.max(1, Math.min(N, +sl.value || 1)); if (+sl.value !== li) sl.value = li;
-    const L = layers[li - 1];
+    const L = layers[li - 1]; let dotted = false;
     G("layerlbl").textContent = flat ? "" : `${li} of ${N}` + (shape === "dome" && li === 1 ? " (base ring)" : "");
 
     const cv = G("cv"), cs = Math.max(3, Math.min(18, Math.floor(300 / d)));
@@ -49,6 +49,12 @@
       const s = ((x * 7 + z * 13) % 5) * 5;
       g.fillStyle = `rgb(${130 + s},${130 + s},${135 + s})`; g.fillRect(x * cs, z * cs, cs, cs);
       if (cs >= 6) { g.fillStyle = "rgba(255,255,255,.25)"; g.fillRect(x * cs, z * cs, cs, 1); g.fillRect(x * cs, z * cs, 1, cs); g.fillStyle = "rgba(0,0,0,.35)"; g.fillRect(x * cs, (z + 1) * cs - 1, cs, 1); g.fillRect((x + 1) * cs - 1, z * cs, 1, cs); }
+    }
+    if (!flat && li > 1) { // dotted outline: blocks in the layer below that this layer does not cover
+      const P = layers[li - 2].g; let any = false;
+      g.save(); g.strokeStyle = "rgba(255,255,255,.7)"; g.lineWidth = 1; g.setLineDash([2, 2]);
+      for (let z = 0; z < d; z++) for (let x = 0; x < d; x++) if (P[z * d + x] && !L.g[z * d + x]) { any = true; g.strokeRect(x * cs + 1.5, z * cs + 1.5, cs - 3, cs - 3); }
+      g.restore(); dotted = any;
     }
     g.fillStyle = "rgba(255,160,30,.55)"; // centre marks
     const c0 = Math.floor((d - 1) / 2), c1 = Math.ceil((d - 1) / 2);
@@ -62,6 +68,7 @@
       lines.push(`Whole ${shape}: <b>${total}</b> <span class="dim">(${stacks(total)})</span>`);
     }
     lines.push(`<span class="dim">Diameter ${d}, radius ${d / 2}. ${d % 2 ? "Odd: one centre block." : "Even: 2x2 centre."} Orange ticks mark the middle.</span>`);
+    if (dotted) lines.push(`<span class="dim">Dotted squares: blocks from the layer below that this layer does not cover.</span>`);
     G("info").innerHTML = lines.join("<br>");
   }
 

@@ -15,8 +15,37 @@
     ["Density", 5, 1], ["Breach", 4, 2], ["Wind Burst", 3, 2],
     ["Curse of Vanishing", 1, 4], ["Curse of Binding", 1, 4]
   ];
+  // Which items each enchant can go on (Java 1.21). Used by the ITEM filter.
+  const ITEMS = ["Sword", "Axe", "Pickaxe", "Shovel", "Hoe", "Bow", "Crossbow", "Trident", "Mace", "Fishing Rod", "Helmet", "Chestplate", "Leggings", "Boots", "Elytra", "Shield"];
+  const ARMOR = ["Helmet", "Chestplate", "Leggings", "Boots"], TOOLS4 = ["Pickaxe", "Axe", "Shovel", "Hoe"];
+  const APP = {
+    "Protection": ARMOR, "Fire Protection": ARMOR, "Blast Protection": ARMOR, "Projectile Protection": ARMOR, "Thorns": ARMOR,
+    "Feather Falling": ["Boots"], "Respiration": ["Helmet"], "Aqua Affinity": ["Helmet"], "Depth Strider": ["Boots"], "Frost Walker": ["Boots"], "Soul Speed": ["Boots"], "Swift Sneak": ["Leggings"],
+    "Sharpness": ["Sword", "Axe"], "Smite": ["Sword", "Axe", "Mace"], "Bane of Arthropods": ["Sword", "Axe", "Mace"],
+    "Knockback": ["Sword"], "Fire Aspect": ["Sword", "Mace"], "Looting": ["Sword"], "Sweeping Edge": ["Sword"],
+    "Efficiency": TOOLS4, "Silk Touch": TOOLS4, "Fortune": TOOLS4,
+    "Power": ["Bow"], "Punch": ["Bow"], "Flame": ["Bow"], "Infinity": ["Bow"],
+    "Luck of the Sea": ["Fishing Rod"], "Lure": ["Fishing Rod"],
+    "Loyalty": ["Trident"], "Riptide": ["Trident"], "Channeling": ["Trident"], "Impaling": ["Trident"],
+    "Multishot": ["Crossbow"], "Piercing": ["Crossbow"], "Quick Charge": ["Crossbow"],
+    "Density": ["Mace"], "Breach": ["Mace"], "Wind Burst": ["Mace"],
+    "Curse of Binding": ARMOR.concat(["Elytra"])
+    // Unbreaking, Mending, Curse of Vanishing: every item above (no entry = allowed on all)
+  };
   const ROM = ["", "I", "II", "III", "IV", "V"];
-  EN.forEach((e, i) => { const o = document.createElement("option"); o.value = i; o.textContent = e[0]; G("sel").appendChild(o); });
+  const itemSel = G("item");
+  [["", "All items"]].concat(ITEMS.map(n => [n, n])).forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; itemSel.appendChild(o); });
+  function fillEnchants() { // list only enchants allowed on the chosen item
+    const it = itemSel.value, sel = G("sel"), prev = sel.value; sel.innerHTML = "";
+    EN.forEach((e, i) => {
+      if (it && APP[e[0]] && !APP[e[0]].includes(it)) return;
+      if (it === "Shield" && !["Unbreaking", "Mending", "Curse of Vanishing"].includes(e[0])) return;
+      if (it === "Elytra" && !["Unbreaking", "Mending", "Curse of Vanishing", "Curse of Binding"].includes(e[0])) return;
+      const o = document.createElement("option"); o.value = i; o.textContent = e[0]; sel.appendChild(o);
+    });
+    if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  }
+  fillEnchants();
   const books = () => (ST.x.books = ST.x.books || []);
   const bname = b => `${EN[b.e][0]} ${ROM[b.l]}`;
 
@@ -91,7 +120,8 @@
     icon: g => spr(g, ["########", "#hh#####", ".######.", "..####..", "..####..", ".######.", "########", "########"], { "#": "#5a5a66", h: "#a8a8b8" }),
     init() {
       fillLevels(+ST.f.e_lvl);
-      G("sel").addEventListener("input", () => { fillLevels(+G("lvl").value); });
+      itemSel.addEventListener("input", () => { fillEnchants(); fillLevels(); });
+      G("sel").addEventListener("input", () => { fillLevels(); });   // new enchant: default to its top level
       G("lvl").addEventListener("input", () => { ST.f.e_lvl = G("lvl").value; save(); });
       G("add").onclick = () => {
         if (books().length >= 8) return toast("Max 8 books");
