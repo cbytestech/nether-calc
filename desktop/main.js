@@ -29,10 +29,14 @@ autoUpdater.on("update-available", (i) => send({ state: "available", version: i.
 autoUpdater.on("download-progress", (p) => send({ state: "progress", percent: Math.round(p.percent) }));
 autoUpdater.on("update-downloaded", () => send({ state: "ready" }));
 autoUpdater.on("error", () => send({ state: "error" }));
-const checkNow = () => { if (app.isPackaged) autoUpdater.checkForUpdates().catch(() => {}); };
+const checkNow = () => { if (FAKE) return send({ state: "available", version: "9.9.9 (demo)" }); if (app.isPackaged) autoUpdater.checkForUpdates().catch(() => {}); };
 ipcMain.on("upd:check", checkNow);
-ipcMain.on("upd:download", () => autoUpdater.downloadUpdate().catch(() => send({ state: "error" })));
-ipcMain.on("upd:install", () => autoUpdater.quitAndInstall());
+const FAKE = process.env.MCT_FAKE_UPDATE;   // demo: MCT_FAKE_UPDATE=1 npm start  (shows the banner flow without a real release)
+ipcMain.on("upd:download", () => {
+  if (!FAKE) return autoUpdater.downloadUpdate().catch(() => send({ state: "error" }));
+  let p = 0; const t = setInterval(() => { p += 10; send({ state: "progress", percent: p }); if (p >= 100) { clearInterval(t); send({ state: "ready" }); } }, 300);
+});
+ipcMain.on("upd:install", () => { if (FAKE) return send({ state: "error" }); autoUpdater.quitAndInstall(); });
 
 app.whenReady().then(() => {
   createWindow();
