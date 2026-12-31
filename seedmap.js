@@ -20,6 +20,39 @@
   }
   const ready = () => G("ed").value === "bedrock" || sb !== null;
 
+  // ---- biomes: cubiomes compiled to WebAssembly (biomes.js, built by wasm/build.sh). Java only. ----
+  let BM = null, bioKey = "", bioImg = null;
+  if (window.BiomeModule) BiomeModule().then(m => { BM = m; draw(); });
+  const bioOn = () => G("ed").value === "java" && sb !== null && BM && G("lbiome").checked;
+  function bioInit() {
+    const k = ctx() + "|" + G("mc").value; if (k === bioKey) return; bioKey = k; bioImg = null;
+    BM._biome_init(+G("mc").value, 0, BigInt.asIntN(64, sb));
+  }
+  function drawBiomes(left, top) {
+    bioInit();
+    const bpp = 16 / view.cs, s = [256, 64, 16, 4].find(v => v <= Math.max(4, bpp * 2));
+    const lb = left * 16, tb = top * 16, rb = lb + W / view.cs * 16, bbm = tb + H / view.cs * 16;
+    const cx0 = Math.floor(lb / s), cz0 = Math.floor(tb / s), sx = Math.floor(rb / s) - cx0 + 1, sz = Math.floor(bbm / s) - cz0 + 1;
+    const key = [bioKey, s, cx0, cz0, sx, sz].join(",");
+    if (!bioImg || bioImg.key !== key) {
+      const p = BM._biome_gen(s, cx0, cz0, sx, sz, s === 4 ? 15 : Math.max(0, Math.floor(63 / s)));
+      if (!p) return false;
+      const ids = BM.HEAP32.subarray(p >> 2, (p >> 2) + sx * sz), cp = BM._biome_colors(), col = BM.HEAPU8;
+      const c = document.createElement("canvas"); c.width = sx; c.height = sz;
+      const im = c.getContext("2d").createImageData(sx, sz);
+      for (let i = 0; i < ids.length; i++) { const id = ids[i] & 255, o = cp + id * 3; im.data[i * 4] = col[o]; im.data[i * 4 + 1] = col[o + 1]; im.data[i * 4 + 2] = col[o + 2]; im.data[i * 4 + 3] = 255; }
+      c.getContext("2d").putImageData(im, 0, 0); bioImg = { key, c };
+    }
+    g.imageSmoothingEnabled = false;
+    g.drawImage(bioImg.c, (cx0 * s / 16 - left) * view.cs, (cz0 * s / 16 - top) * view.cs, sx * s / 16 * view.cs, sz * s / 16 * view.cs);
+    return true;
+  }
+  function biomeAt(bx, bz) {
+    if (!bioOn()) return null; bioInit();
+    const p = BM._biome_gen(4, Math.floor(bx / 4), Math.floor(bz / 4), 1, 1, 15); if (!p) return null;
+    return BM.UTF8ToString(BM._biome_name(BM.HEAP32[p >> 2])).replace(/_/g, " ");
+  }
+
   function nice(px) { for (const s of [1, 2, 5, 10, 20, 50, 100, 200, 500, 1000, 2000, 5000]) if (s * view.cs >= px) return s; return 10000; }
 
   function draw() {
@@ -28,11 +61,13 @@
     const x0 = Math.floor(left), x1 = Math.ceil(left + W / cs), z0 = Math.floor(top), z1 = Math.ceil(top + H / cs);
     g.fillStyle = "#1a1a1a"; g.fillRect(0, 0, W, H);
     const on = ready() && G("lslime").checked, sz = Math.ceil(cs);
+    const bio = bioOn() && drawBiomes(left, top);
     let vis = 0, sl = 0;
     for (let z = z0; z < z1; z++) for (let x = x0; x < x1; x++) {
       const px = Math.floor((x - left) * cs), py = Math.floor((z - top) * cs);
       const slime = on && isSlime(x, z); vis++; if (slime) sl++;
-      g.fillStyle = slime ? "#58c83a" : (((x + z) & 1) ? "#262626" : "#2b2b2b"); g.fillRect(px, py, sz, sz);
+      if (bio && !slime) continue;                     // biome colours already drawn here
+      g.fillStyle = slime ? (bio ? "rgba(120,255,60,.6)" : "#58c83a") : (((x + z) & 1) ? "#262626" : "#2b2b2b"); g.fillRect(px, py, sz, sz);
       if (slime && cs >= 8) { g.fillStyle = "rgba(255,255,255,.28)"; g.fillRect(px, py, sz, 1); g.fillRect(px, py, 1, sz); g.fillStyle = "rgba(0,0,0,.3)"; g.fillRect(px, py + sz - 1, sz, 1); g.fillRect(px + sz - 1, py, 1, sz); }
     }
     if (G("lgrid").checked && cs >= 10) {
@@ -59,7 +94,7 @@
     const label = (t, x, y) => { g.fillStyle = "#000"; g.fillText(t, x + 1, y + 1); g.fillStyle = "#fff"; g.fillText(t, x, y); };
     for (let x = Math.ceil(x0 / step) * step; x < x1; x += step) label(String(x * 16), Math.floor((x - left) * cs) + 3, 2);
     for (let z = Math.ceil(z0 / step) * step; z < z1; z += step) label(String(z * 16), 3, Math.floor((z - top) * cs) + 3);
-    if (!ready()) { g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(0, H / 2 - 18, W, 36); g.fillStyle = "#fff"; g.font = "20px VT"; g.textAlign = "center"; g.fillText("Enter a world seed to see slime chunks", W / 2, H / 2 - 8); g.textAlign = "left"; }
+    if (!ready()) { g.fillStyle = "rgba(0,0,0,.6)"; g.fillRect(0, H / 2 - 18, W, 36); g.fillStyle = "#fff"; g.font = "20px VT"; g.textAlign = "center"; g.fillText("Enter a world seed to see the map", W / 2, H / 2 - 8); g.textAlign = "left"; }
     info(on, vis, sl);
   }
 
@@ -69,6 +104,7 @@
     if (hover) {
       const s = ready() && G("lslime").checked ? (isSlime(hover.x, hover.z) ? ` <b class="good">SLIME</b>` : ` <span class="dim">no slime</span>`) : "";
       L.push(`Chunk <b>${hover.x}, ${hover.z}</b> <span class="dim">blocks ${hover.x * 16}..${hover.x * 16 + 15}, ${hover.z * 16}..${hover.z * 16 + 15}</span>${s}`);
+      const bn = biomeAt(hover.x * 16 + 8, hover.z * 16 + 8); if (bn) L.push(`Biome: <b>${bn}</b>`);
     } else L.push(`<span class="dim">Drag to pan, wheel to zoom, hover a chunk.</span>`);
     if (on && vis) L.push(`<span class="dim">In view: ${sl} of ${vis} chunks (${(sl / vis * 100).toFixed(1)}%, expect about 10%)</span>`);
     if (afk) L.push(`AFK spot: <b>${afk.x}, ${afk.z}</b> <span class="dim">about ${afk.n.toFixed(1)} slime chunks in range. Yellow ring 128 blocks, red 24. Slimes spawn below Y 40.</span>`);
@@ -105,8 +141,8 @@
     icon: g => spr(g, ["gggggggg", "gddggdgg", "gdeggege", "gggggggg", "gggeggdg", "gdgggggg", "gggdggeg", "gggggggg"], { g: "#58c83a", d: "#3f9a28", e: "#fff" }),
     init() {
       view.cx = num(G("cx").value) || 0; view.cz = num(G("cz").value) || 0; view.cs = num(G("cs").value) || 16;
-      ["ed", "seed", "lslime", "lgrid"].forEach(id => G(id).addEventListener("input", () => { G("seed").disabled = false; G("seed").placeholder = G("ed").value === "bedrock" ? "Seed (Bedrock slime chunks do not use it)" : "World seed (number or text)"; draw(); }));
-      G("lslime").addEventListener("change", draw); G("lgrid").addEventListener("change", draw);
+      ["ed", "seed", "lslime", "lgrid", "lbiome", "mc"].forEach(id => G(id).addEventListener("input", () => { G("seed").disabled = false; G("seed").placeholder = G("ed").value === "bedrock" ? "Seed (Bedrock slime chunks do not use it)" : "World seed (number or text)"; draw(); }));
+      G("lslime").addEventListener("change", draw); G("lbiome").addEventListener("change", draw); G("mc").addEventListener("change", draw); G("lgrid").addEventListener("change", draw);
       cv.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
       cv.addEventListener("pointermove", e => {
         const p = toCanvas(e);
