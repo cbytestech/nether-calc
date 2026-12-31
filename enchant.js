@@ -118,15 +118,19 @@
     if (!bs.length) { out.innerHTML = `<span class="dim">Pick enchants, set how many times the item has been through an anvil, and I'll find the cheapest order.</span>`; return; }
     const pw0 = +G("pw").value || 0, r = solve(pw0, bs), nv = naive(pw0, bs);
     if (!r) { out.innerHTML = `<div class="bad">Too Expensive in any order.</div><span class="dim">Drop an enchant, use a fresh item, or put fewer enchants through one item.</span>`; return; }
-    const max = Math.max(...r.steps.map(s => s.c));
-    let h = `Cheapest: <b>${r.total} levels</b> total, hardest step <b>${max}</b>.`;
+    const plan = (title, res, extra) => {
+      const mx = Math.max(...res.steps.map(x => x.c));
+      let t = `<div style="margin-top:4px"><b>${title}</b></div><div class="dim">${res.total} levels total. Most you pay at once: ${mx}.${extra || ""}</div>`;
+      res.steps.forEach((x, i) => { t += `<div class="step">${i + 1}. ${x.a} + ${x.b} <b>= ${x.c}</b></div>`; });
+      return t;
+    };
+    let h = plan("CHEAPEST ORDER", r);
     if (bs.length > 1) {
-      const bf = solve(pw0, bs, true);
-      if (!bf) h += `<div class="dim">Books combined first, then onto the ${itemName()}: Too Expensive.</div>`;
-      else h += `<div class="dim">Books combined first, then onto the ${itemName()}: ${bf.total}${bf.total === r.total ? " (same as cheapest)" : bf.total > r.total ? ` (${bf.total - r.total} more)` : ""}, hardest step ${Math.max(...bf.steps.map(x => x.c))}.</div>`;
+      const bf = solve(pw0, bs, true), t = `COMBINE BOOKS FIRST, THEN ADD TO ${itemName().toUpperCase()}`;
+      if (!bf) h += `<div style="margin-top:4px"><b>${t}</b></div><div class="bad">Too Expensive this way.</div>`;
+      else h += plan(t, bf, bf.total === r.total ? " Same as the cheapest order." : ` ${bf.total - r.total} more than the cheapest order.`);
     }
-    h += nv === null ? `<div class="dim">Listed order would hit Too Expensive.</div>` : nv > r.total ? `<div class="dim">Listed order costs ${nv} (saves ${nv - r.total}).</div>` : "";
-    r.steps.forEach((s, i) => { h += `<div class="step">${i + 1}. ${s.a} + ${s.b} <b>= ${s.c}</b></div>`; });
+    h += nv === null ? `<div class="dim" style="margin-top:4px">Adding in the order listed would hit Too Expensive.</div>` : nv > r.total ? `<div class="dim" style="margin-top:4px">Adding in the order listed costs ${nv} (cheapest saves ${nv - r.total}).</div>` : "";
     h += `<div class="dim" style="margin-top:3px">Java rules. Conflicting enchants (Sharpness + Smite, Infinity + Mending) are blocked.</div>`;
     out.innerHTML = h;
   }
