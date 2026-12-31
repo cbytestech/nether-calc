@@ -23,3 +23,4 @@ EMSCRIPTEN_KEEPALIVE int *biome_gen(int scale, int x, int z, int sx, int sz, int
 }
 EMSCRIPTEN_KEEPALIVE unsigned char *biome_colors(void) { return &colors[0][0]; }
 EMSCRIPTEN_KEEPALIVE const char *biome_name(int id) { const char *s = biome2str(curMc, id); return s ? s : "unknown"; }
+EMSCRIPTEN_KEEPALIVE int biome_is_overworld(int id) { return biomeExists(curMc, id) && isOverworld(curMc, id); }
