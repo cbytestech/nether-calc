@@ -1,5 +1,5 @@
 # .github/workflows/build-windows.yml : builds the Windows installer (Minecraft-Toolkit-Setup-<version>.exe)
-# Run it from the Actions tab (Run workflow), or push a tag like v1.0.0. Download the installer from the run's Artifacts.
+# Run it from the Actions tab (Run workflow) for a test build (Artifacts), or push a tag like v1.0.0 to build and publish a GitHub Release with the .exe attached.
 name: Build Windows installer
 on:
   workflow_dispatch:
@@ -8,6 +8,8 @@ on:
 jobs:
   build:
     runs-on: windows-latest
+    permissions:
+      contents: write   # needed to create the release
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4
@@ -23,3 +25,9 @@ jobs:
           name: Minecraft-Toolkit-Setup
           path: dist/Minecraft-Toolkit-Setup-*.exe
           retention-days: 30
+      - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/v')
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "${{ github.ref_name }}" dist/Minecraft-Toolkit-Setup-*.exe --title "Minecraft Toolkit ${{ github.ref_name }}" --generate-notes
