@@ -1,7 +1,7 @@
 {
   "name": "minecraft-toolkit",
   "productName": "Minecraft Toolkit",
-  "version": "1.1.0",
+  "version": "1.1.2",
   "description": "Nether calc, circle planner, materials, waypoints, anvil, potions, redstone ticks, seed map and blueprints in one small window.",
   "author": "CookieBytes Technologies",
   "main": "desktop/main.js",
