@@ -40,10 +40,11 @@
     const b = BLOCKS[+G("block").value || 0];
     const out = [`Blocks: <b>${n}</b>` + (extra ? ` <span class="dim">(${base} + ${extra}%)</span>` : "")];
     out.push(`Stacks: <b>${stacks(n)}</b>`);
-    out.push(`Shulker boxes: <b>${(n / 1728).toFixed(2)}</b> &middot; Double chests: <b>${(n / 3456).toFixed(2)}</b>`);
+    out.push(`Shulker boxes: <b>${(n / 1728).toFixed(2)}</b>`);
+    out.push(`Double chests: <b>${(n / 3456).toFixed(2)}</b>`);
     out.push(`<div class="dim" style="margin-top:3px">RAW MATERIALS${b[2] ? " (" + b[2] + ")" : ""}</div>`);
     b[1].forEach(([q, name]) => { const r = Math.ceil(n * q - 1e-9); out.push(`<div class="step">${name}: <b>${r}</b> <span class="dim">(${stacks(r)})</span></div>`); });
-    G("out").innerHTML = out.join("");
+    G("out").innerHTML = out.map(l => l.startsWith("<div") ? l : `<div>${l}</div>`).join("");
   }
 
   TOOLS.push({
