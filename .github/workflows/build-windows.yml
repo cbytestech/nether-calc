@@ -1,0 +1,25 @@
+# .github/workflows/build-windows.yml : builds the Windows installer (Minecraft-Toolkit-Setup-<version>.exe)
+# Run it from the Actions tab (Run workflow), or push a tag like v1.0.0. Download the installer from the run's Artifacts.
+name: Build Windows installer
+on:
+  workflow_dispatch:
+  push:
+    tags: ["v*"]
+jobs:
+  build:
+    runs-on: windows-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+      - run: npm ci
+      - run: npm run dist:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: "false"   # no code-signing certificate
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Minecraft-Toolkit-Setup
+          path: dist/Minecraft-Toolkit-Setup-*.exe
+          retention-days: 30

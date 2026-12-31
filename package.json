@@ -1,0 +1,48 @@
+{
+  "name": "minecraft-toolkit",
+  "productName": "Minecraft Toolkit",
+  "version": "1.0.0",
+  "description": "Nether calc, circle planner, materials, waypoints, anvil, potions, redstone ticks, seed map and blueprints in one small window.",
+  "author": "CookieBytes Technologies",
+  "main": "desktop/main.js",
+  "private": true,
+  "scripts": {
+    "start": "electron .",
+    "dist:win": "electron-builder --win nsis --x64"
+  },
+  "devDependencies": {
+    "electron": "^33.0.0",
+    "electron-builder": "^25.1.8"
+  },
+  "build": {
+    "appId": "com.cookiebytes.minecrafttoolkit",
+    "productName": "Minecraft Toolkit",
+    "directories": {
+      "output": "dist"
+    },
+    "files": [
+      "index.html",
+      "style.css",
+      "*.js",
+      "*.ttf",
+      "icon.png",
+      "desktop/main.js",
+      "!make-*",
+      "!node_modules/.cache"
+    ],
+    "win": {
+      "target": "nsis",
+      "icon": "windows/icon.ico"
+    },
+    "nsis": {
+      "oneClick": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Minecraft Toolkit",
+      "installerIcon": "windows/icon.ico",
+      "uninstallerIcon": "windows/icon.ico"
+    },
+    "artifactName": "Minecraft-Toolkit-Setup-${version}.${ext}"
+  }
+}

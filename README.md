@@ -13,6 +13,7 @@ anvil planner, brewing chart, redstone tick converter. One tab per tool. Runs in
 - Double-click `Minecraft Toolkit.vbs`. It opens the app in Edge's app mode (Chrome if Edge is missing), 380x700, saved data in `%LOCALAPPDATA%\MinecraftToolkit`. Needs no install.
 - Shortcut with icon: right-click `windows\Install-Shortcut.ps1` > Run with PowerShell (Desktop and Start menu).
 - Zip it for a friend: `./make-windows-zip.sh` makes `minecraft-toolkit-windows.zip` (not committed). Unzip anywhere (spaces in the path are fine).
+- Real installer (shows in appwiz.cpl / Apps & features, Start menu + Desktop shortcut, uninstaller): built by GitHub Actions, not on this laptop (Linux needs Wine for NSIS). Repo > Actions > "Build Windows installer" > Run workflow, then download `Minecraft-Toolkit-Setup` from the run's Artifacts. Source: `package.json` (electron-builder `build` block), `desktop/main.js`. Fallback: `sudo apt install wine64` and `npm run dist:win` locally.
 - Written 2026-12-31 on Linux, NOT yet tested on a real Windows PC. Saved data is separate from the Linux profile, so the two don't share autosave.
 
 ## Files
