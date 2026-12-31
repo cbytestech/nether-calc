@@ -18,10 +18,12 @@
     P: ["Piston", "#a08050", "P", "arrow = where the head extends"], SP: ["Sticky piston", "#6a9a50", "SP", "arrow = where the head extends"],
     LV: ["Lever", "#7a5a30", "LV", ""], BT: ["Button", "#9a9a9a", "BT", ""], PL: ["Pressure plate", "#aaaaaa", "PP", ""],
     RL: ["Rail", "#a89060", "RL", ""], PR: ["Powered rail", "#d8b040", "PR", ""], DT: ["Detector rail", "#c05050", "DT", ""], AR: ["Activator rail", "#b04040", "AR", ""],
+    TD: ["Trapdoor", "#7a5c34", "TD", ""], SL: ["Slab", "#9a9a9a", "SL", ""], MS: ["Mob spawner", "#1c2a3a", "MS", ""],
     MC: ["Minecart", "#4a6a8a", "MC", ""], LA: ["Redstone lamp", "#e0c070", "LA", ""], SB: ["Slime block", "#58c83a", "SB", ""], W: ["Water", "#3a6ad0", "W", ""], GL: ["Glass", "#bfe0e8", "GL", ""]
   };
   const dim = t => t.split(" ");
   const grid = rows => rows.map(r => dim(r));
+  const sq = (n, f) => Array.from({ length: n }, (_, z) => Array.from({ length: n }, (_, x) => f(x, z)));   // n x n layer from a function f(x, z)
 
   // ---------------- built-in designs ----------------
   const BUILTIN = [
@@ -66,6 +68,62 @@
       ],
       steps: ["Lay the ground and the track. Use a powered rail at the stop.", "Put a solid block beside the powered rail with a lever on top of it.", "Place the hopper above the powered rail, pointing down.", "Put the chest on top of the hopper.", "Send a chest or hopper minecart in. Lever off holds it, lever on releases it."],
       notes: "Manual release only. Automatic release when the cart is full needs a detector rail and comparator, which I have not added yet."
+    }
+    ,{
+      id: "b5", cat: "Mob farms", name: "Tower mob farm (no spawner, 3x3 shaft)", conf: "test",
+      desc: "Hostile mobs spawn on a dark platform up in the air, get pushed by water along three-wide channels into a 3x3 shaft, and fall to a hopper floor with a chest. Built from a short video plus Norm's changes: 3x3 shaft instead of 2x2, three-wide water channels, trapdoors only along the platform edges.",
+      layers: [
+        { n: "Chest (y -1), one block under the middle hopper", rows: grid([". . .", ". CH .", ". . ."]) },
+        { n: "Hoppers (y 0), all flow to the middle one", rows: grid(["H:e H:s H:w", "H:e H:d H:w", "H:e H:n H:w"]) },
+        { n: "Shaft walls (y 1 to 21, repeat 21 times)", rows: grid(["S S S S S", "S . . . S", "S . . . S", "S . . . S", "S S S S S"]) },
+        { n: "Platform floor (y 22)", rows: sq(19, (x, z) => (x >= 8 && x <= 10 && z >= 8 && z <= 10) ? "." : "S") },
+        { n: "Water channels, 3 wide (y 23)", rows: sq(19, (x, z) => {
+          if (x >= 8 && x <= 10 && z >= 8 && z <= 10) return ".";
+          if ((z >= 8 && z <= 10) || (x >= 8 && x <= 10)) return "W";
+          return "S"; }) },
+        { n: "Trapdoors and outer wall (y 24)", rows: sq(19, (x, z) => {
+          const edge = x === 0 || z === 0 || x === 18 || z === 18, inner = x === 1 || z === 1 || x === 17 || z === 17;
+          if (x >= 8 && x <= 10 && z >= 8 && z <= 10) return ".";
+          if ((z >= 8 && z <= 10) || (x >= 8 && x <= 10)) return edge ? "S" : "TD";
+          if (edge) return "S"; return inner ? "TD" : "."; }) },
+        { n: "Outer wall (y 25 and 26, repeat)", rows: sq(19, (x, z) => (x === 0 || z === 0 || x === 18 || z === 18) ? "S" : ".") },
+        { n: "Roof (y 27)", rows: sq(19, () => "S") }
+      ],
+      steps: [
+        "Dig one block down. Put a chest in the hole, then a hopper on top of it pointing down.",
+        "Ring the middle hopper with 8 more hoppers, each pointing toward the middle one (layer 2). Every hopper then drains into the middle one and down into the chest.",
+        "Build a 5x5 hollow pillar around the hoppers, 3x3 open inside, 21 blocks tall (layers 3).",
+        "Top it with the 19x19 platform floor, leaving the 3x3 shaft open in the middle.",
+        "Cut three-wide channels from each edge to the shaft. Water sources go at the outer end of each channel (layer 5). Water runs toward the shaft.",
+        "Cover each channel with trapdoors. Put trapdoors along the platform edges only, not scattered over the corner areas (layer 6).",
+        "Build the outer wall 3 high and cap it with the roof. Keep it dark: no torches, and light up the area around the tower so nothing spawns on the ground.",
+        "AFK spot: stand 24 to 32 blocks from the platform (see notes). Do not stand under it."
+      ],
+      notes: "TEST FIRST in Creative. Layout is my reading of the video plus your changes, not a copy of a tested build; the video never shows a top-down of the water, so check that all three channels flow into the shaft.<br><br>AFK SPOT (from the Clippych video, not tested): hostile mobs never spawn within 24 blocks of you, so standing under the platform shuts it off. Stand 24 to 32 blocks away: mobs still spawn, and the video says they keep moving inside 32 and freeze past it. Build high (Y 192) over an ocean so the 128-block range does not reach dark caves, which would fill the mob cap. Keep the fall around 22 blocks so mobs survive on half a heart for a one-hit kill (XP only drops if you kill them)."
+    }
+    ,{
+      id: "b6", cat: "Mob farms", name: "Spawner cage farm (zombie or skeleton)", conf: "test",
+      desc: "For a dungeon spawner. Clear a 9x9x9 room around it, leave the spawner in the middle, use water to push mobs into a hole, and collect drops at the bottom with a hopper and chest.",
+      layers: [
+        { n: "Chest and hopper (y -6)", rows: grid(["S S S S", "S H:e CH S", "S S S S"]) },
+        { n: "Drop shaft (y -5 to -1, repeat)", rows: grid(["S S S", "S . S", "S S S"]) },
+        { n: "Room floor (y 0), 9x9", rows: sq(9, (x, z) => {
+          if ((x === 0 || x === 8) && z === 0) return "W";
+          if (z === 8 && x >= 1 && x <= 3) return "W";
+          if (z === 8 && x === 4) return ".";
+          return "S"; }) },
+        { n: "Spawner height (y 4), 9x9 room", rows: sq(9, (x, z) => (x === 4 && z === 4) ? "MS" : ".") },
+        { n: "Slab on top of the spawner (y 5)", rows: sq(9, (x, z) => (x === 4 && z === 4) ? "SL" : ".") }
+      ],
+      steps: [
+        "Find a dungeon. Bring a pickaxe, blocks, two water buckets (one is enough if you refill), a hopper and a chest.",
+        "Clear a 9x9x9 room: the spawner sits in the middle, with 4 empty blocks between it and each wall, the floor and the ceiling.",
+        "Place two water sources on the floor to push mobs toward the exit side (the two near corners in layer 3).",
+        "Dig a pathway along the floor to the drop hole and put another water source at the start of it.",
+        "Dig the hole down 6 blocks. Put a hopper at the bottom pointing into a chest.",
+        "Remove every torch, including the one on the spawner. Put a slab on top of the spawner."
+      ],
+      notes: "TEST FIRST. From a short video (Marcor). It never shows a top-down view, so the exact water spots are my best reading: check the water pushes everything to the hole. Mobs only spawn in the dark, and a spawner stops when you are more than 16 blocks away. Light the room's outside, not inside."
     }
   ];
 
