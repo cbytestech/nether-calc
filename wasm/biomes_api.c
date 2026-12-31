@@ -2,8 +2,8 @@
 #include <emscripten.h>
 #include <stdlib.h>
 #include <stdint.h>
-#include "cubiomes-src/generator.h"
-#include "cubiomes-src/util.h"
+#include "generator.h"
+#include "util.h"
 
 static Generator g;
 static int curMc = 0, haveColors = 0;

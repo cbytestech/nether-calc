@@ -21,15 +21,32 @@
   const ready = () => G("ed").value === "bedrock" || sb !== null;
 
   // ---- biomes: cubiomes compiled to WebAssembly (biomes.js, built by wasm/build.sh). Java only. ----
-  let BM = null, bioKey = "", bioImg = null;
-  if (window.BiomeModule) BiomeModule().then(m => { BM = m; fillBiomeList(); draw(); });
-  const bioOn = () => G("ed").value === "java" && sb !== null && BM && G("lbiome").checked;
+  // Java uses cubiomes; Bedrock uses the cubiomes-bedrock fork (separate module, different world generator).
+  const MODS = { java: null, bedrock: null }, M = () => MODS[G("ed").value];
+  let bioKey = "", bioImg = null;
+  if (window.BiomeModule) BiomeModule().then(m => { MODS.java = m; fillBiomeList(); draw(); });
+  if (window.BiomeModuleBedrock) BiomeModuleBedrock().then(m => { MODS.bedrock = m; fillBiomeList(); draw(); });
+  const VERSIONS = {
+    java: [[28, "1.21 (newest)"], [25, "1.20"], [24, "1.19"], [22, "1.18"], [21, "1.17"], [20, "1.16"], [17, "1.14"], [15, "1.12"]],
+    bedrock: [[29, "26.50"], [26, "26.20"], [25, "1.21.60"], [24, "1.21.50"], [23, "1.21"], [22, "1.20"], [21, "1.19"], [20, "1.18"], [18, "1.17"], [17, "1.16"]]
+  };
+  function fillVersions() {
+    const sel = G("mc"), prev = sel.value; sel.innerHTML = "";
+    VERSIONS[G("ed").value].forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; sel.appendChild(o); });
+    if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
+  }
+  function bseed() { // seed for the biome generator: Java hashes text like the game; Bedrock seeds are numbers
+    if (G("ed").value === "java") return sb;
+    const t = G("seed").value.trim(); return /^-?\d+$/.test(t) ? BigInt.asIntN(64, BigInt(t)) : null;
+  }
+  const bioOn = () => M() && bseed() !== null && G("lbiome").checked;
   function bioInit() {
+    const BM = M();
     const k = ctx() + "|" + G("mc").value; if (k === bioKey) return; bioKey = k; bioImg = null;
-    BM._biome_init(+G("mc").value, 0, BigInt.asIntN(64, sb));
+    BM._biome_init(+G("mc").value, 0, BigInt.asIntN(64, bseed()));
   }
   function drawBiomes(left, top) {
-    bioInit();
+    bioInit(); const BM = M();
     const bpp = 16 / view.cs, s = [256, 64, 16, 4].find(v => v <= Math.max(4, bpp * 2));
     const lb = left * 16, tb = top * 16, rb = lb + W / view.cs * 16, bbm = tb + H / view.cs * 16;
     const cx0 = Math.floor(lb / s), cz0 = Math.floor(tb / s), sx = Math.floor(rb / s) - cx0 + 1, sz = Math.floor(bbm / s) - cz0 + 1;
@@ -48,7 +65,7 @@
     return true;
   }
   function biomeAt(bx, bz) {
-    if (!bioOn()) return null; bioInit();
+    if (!bioOn()) return null; bioInit(); const BM = M();
     const p = BM._biome_gen(4, Math.floor(bx / 4), Math.floor(bz / 4), 1, 1, 15); if (!p) return null;
     return pretty(BM.UTF8ToString(BM._biome_name(BM.HEAP32[p >> 2])));
   }
@@ -57,7 +74,7 @@
   let mark = null;
   const pretty = n => n.replace(/_/g, " ").replace(/\b\w/g, c => c.toUpperCase());
   function fillBiomeList() {
-    if (!BM) return;
+    const BM = M(); if (!BM) return;
     const sel = G("bsel"), prev = sel.value; sel.innerHTML = "";
     BM._biome_init(+G("mc").value, 0, 0n); bioKey = "";          // seed-independent; draw() re-inits with the real seed
     const items = [];
@@ -67,8 +84,8 @@
     if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
   }
   function findBiome() {
-    if (G("ed").value === "bedrock") return toast("Biomes need Java edition");
-    refreshCtx(); if (!BM || sb === null) return toast("Enter a Java seed first");
+    refreshCtx(); const BM = M();
+    if (!BM || bseed() === null) return toast(G("ed").value === "bedrock" ? "Bedrock seeds are numbers. Enter one first" : "Enter a seed first");
     bioInit();
     const id = +G("bsel").value, name = G("bsel").selectedOptions[0].textContent, cx = Math.round(view.cx * 16), cz = Math.round(view.cz * 16);
     const T = 128, S = 16, tile = T * S, tx0 = Math.floor(cx / tile), tz0 = Math.floor(cz / tile);
@@ -149,7 +166,8 @@
     } else L.push(`<span class="dim">Drag to pan, wheel to zoom, hover a chunk.</span>`);
     if (on && vis) L.push(`<span class="dim">In view: ${sl} of ${vis} chunks (${(sl / vis * 100).toFixed(1)}%, expect about 10%)</span>`);
     if (mark) L.push(`Found <b>${mark.name}</b> at <b>${Math.round(mark.x)}, ${Math.round(mark.z)}</b> <span class="dim">${Math.round(mark.d)} blocks from where you searched</span>`);
-    if (G("ed").value === "bedrock" && G("lbiome").checked) L.push(`<span class="dim">Biomes need Java edition. Bedrock world generation is not supported.</span>`);
+    if (G("ed").value === "bedrock" && G("lbiome").checked && bseed() === null) L.push(`<span class="dim">Bedrock seeds are numbers. Type your seed as a number to see biomes.</span>`);
+    if (G("ed").value === "bedrock" && bioOn()) L.push(`<span class="dim">Bedrock biomes come from a community re-creation of the generator. Pick the version your world was made in.</span>`);
     if (afk) L.push(`AFK spot: <b>${afk.x}, ${afk.z}</b> <span class="dim">about ${afk.n.toFixed(1)} slime chunks in range. Yellow ring 128 blocks, red 24. Slimes spawn below Y 40.</span>`);
     G("info").innerHTML = L.join("<br>");
   }
@@ -184,7 +202,7 @@
     icon: g => spr(g, ["gggggggg", "gddggdgg", "gdeggege", "gggggggg", "gggeggdg", "gdgggggg", "gggdggeg", "gggggggg"], { g: "#58c83a", d: "#3f9a28", e: "#fff" }),
     init() {
       view.cx = num(G("cx").value) || 0; view.cz = num(G("cz").value) || 0; view.cs = num(G("cs").value) || 16;
-      ["ed", "seed", "lslime", "lgrid", "lbiome", "mc"].forEach(id => G(id).addEventListener("input", () => { G("seed").disabled = false; G("seed").placeholder = G("ed").value === "bedrock" ? "Seed (Bedrock slime chunks do not use it)" : "World seed (number or text)"; draw(); }));
+      ["ed", "seed", "lslime", "lgrid", "lbiome", "mc"].forEach(id => G(id).addEventListener("input", () => { G("seed").disabled = false; G("seed").placeholder = G("ed").value === "bedrock" ? "Seed (number; slime chunks do not need it)" : "World seed (number or text)"; if (id === "ed") { fillVersions(); fillBiomeList(); } draw(); }));
       G("lslime").addEventListener("change", draw); G("lbiome").addEventListener("change", draw); G("mc").addEventListener("change", () => { fillBiomeList(); draw(); });
       G("bfind").onclick = findBiome; G("lgrid").addEventListener("change", draw);
       cv.addEventListener("pointerdown", e => { drag = { x: e.clientX, y: e.clientY }; cv.setPointerCapture(e.pointerId); });
@@ -206,6 +224,7 @@
         const x = afk ? afk.x : Math.round(view.cx * 16), z = afk ? afk.z : Math.round(view.cz * 16);
         WP.add({ n: afk ? "Slime AFK" : "Map spot", d: "O", x, y: afk ? 30 : 64, z }); toast("Saved to Waypoints");
       };
+      fillVersions(); if (ST.f && ST.f.s_mc && [...G("mc").options].some(o => o.value === ST.f.s_mc)) G("mc").value = ST.f.s_mc;
       G("seed").dispatchEvent(new Event("input")); draw();
     },
     onShow() { draw(); }
