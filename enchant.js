@@ -54,6 +54,7 @@
     if ([...sel.options].some(o => o.value === prev)) sel.value = prev;
   }
   fillEnchants();
+  const itemName = () => itemSel.value || "Item";
   const books = () => (ST.x.books = ST.x.books || []);
   const bname = b => `${EN[b.e][0]} ${ROM[b.l]}`;
 
@@ -65,16 +66,17 @@
 
   // Anvil rule: step cost = book's enchant value + (2^uses - 1) of both sides; result uses = max+1; a step costing 40+ is refused.
   const pen = p => 2 ** p - 1;
-  function solve(pw0, bks) {
-    const start = [{ base: true, val: 0, pw: pw0, lbl: "Item" }].concat(bks.map(b => ({ base: false, val: b.l * EN[b.e][2], pw: 0, lbl: bname(b) })));
+  function solve(pw0, bks, booksFirst) {
+    const nm = itemName();
+    const start = [{ base: true, val: 0, pw: pw0, lbl: nm }].concat(bks.map(b => ({ base: false, val: b.l * EN[b.e][2], pw: 0, lbl: bname(b) })));
     const memo = new Map(), key = a => a.map(i => (i.base ? "B" : "b") + i.val + "/" + i.pw).sort().join(",");
-    const merge = (a, b) => ({ base: a.base, val: a.val + b.val, pw: Math.max(a.pw, b.pw) + 1, lbl: a.base ? "Item" : "[" + a.lbl + " + " + b.lbl + "]" });
+    const merge = (a, b) => ({ base: a.base, val: a.val + b.val, pw: Math.max(a.pw, b.pw) + 1, lbl: a.base ? nm : "[" + a.lbl + " + " + b.lbl + "]" });
     function best(a) {
       if (a.length === 1) return 0;
       const k = key(a); if (memo.has(k)) return memo.get(k);
       let m = Infinity;
       for (let i = 0; i < a.length; i++) for (let j = 0; j < a.length; j++) {
-        if (i === j || a[j].base) continue;
+        if (i === j || a[j].base || (booksFirst && a[i].base && a.length > 2)) continue;
         const c = a[j].val + pen(a[i].pw) + pen(a[j].pw); if (c >= 40) continue;
         const rest = a.filter((_, n) => n !== i && n !== j); rest.push(merge(a[i], a[j]));
         m = Math.min(m, c + best(rest));
@@ -86,7 +88,7 @@
     while (cur.length > 1) {
       const want = best(cur); let done = false;
       for (let i = 0; i < cur.length && !done; i++) for (let j = 0; j < cur.length && !done; j++) {
-        if (i === j || cur[j].base) continue;
+        if (i === j || cur[j].base || (booksFirst && cur[i].base && cur.length > 2)) continue;
         const c = cur[j].val + pen(cur[i].pw) + pen(cur[j].pw); if (c >= 40) continue;
         const rest = cur.filter((_, n) => n !== i && n !== j), m = merge(cur[i], cur[j]); rest.push(m);
         if (c + best(rest) === want) { steps.push({ a: cur[i].lbl, b: cur[j].lbl, c }); cur = rest; done = true; }
@@ -111,12 +113,18 @@
       r.querySelector(".x").onclick = () => { bs.splice(i, 1); save(); render(); };
       box.appendChild(r);
     });
+    G("pw").previousElementSibling.textContent = `${itemName().toUpperCase()}'S PRIOR ANVIL USES`;
     const out = G("out");
     if (!bs.length) { out.innerHTML = `<span class="dim">Pick enchants, set how many times the item has been through an anvil, and I'll find the cheapest order.</span>`; return; }
     const pw0 = +G("pw").value || 0, r = solve(pw0, bs), nv = naive(pw0, bs);
     if (!r) { out.innerHTML = `<div class="bad">Too Expensive in any order.</div><span class="dim">Drop an enchant, use a fresh item, or put fewer enchants through one item.</span>`; return; }
     const max = Math.max(...r.steps.map(s => s.c));
     let h = `Cheapest: <b>${r.total} levels</b> total, hardest step <b>${max}</b>.`;
+    if (bs.length > 1) {
+      const bf = solve(pw0, bs, true);
+      if (!bf) h += `<div class="dim">Books combined first, then onto the ${itemName()}: Too Expensive.</div>`;
+      else h += `<div class="dim">Books combined first, then onto the ${itemName()}: ${bf.total}${bf.total === r.total ? " (same as cheapest)" : bf.total > r.total ? ` (${bf.total - r.total} more)` : ""}, hardest step ${Math.max(...bf.steps.map(x => x.c))}.</div>`;
+    }
     h += nv === null ? `<div class="dim">Listed order would hit Too Expensive.</div>` : nv > r.total ? `<div class="dim">Listed order costs ${nv} (saves ${nv - r.total}).</div>` : "";
     r.steps.forEach((s, i) => { h += `<div class="step">${i + 1}. ${s.a} + ${s.b} <b>= ${s.c}</b></div>`; });
     h += `<div class="dim" style="margin-top:3px">Java rules. Conflicting enchants (Sharpness + Smite, Infinity + Mending) are blocked.</div>`;
@@ -128,7 +136,7 @@
     icon: g => spr(g, ["########", "#hh#####", ".######.", "..####..", "..####..", ".######.", "########", "########"], { "#": "#5a5a66", h: "#a8a8b8" }),
     init() {
       fillLevels(+ST.f.e_lvl);
-      itemSel.addEventListener("input", () => { fillEnchants(); fillLevels(); });
+      itemSel.addEventListener("input", () => { fillEnchants(); fillLevels(); render(); });
       G("sel").addEventListener("input", () => { fillLevels(); });   // new enchant: default to its top level
       G("lvl").addEventListener("input", () => { ST.f.e_lvl = G("lvl").value; save(); });
       G("add").onclick = () => {
