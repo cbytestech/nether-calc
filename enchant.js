@@ -32,6 +32,14 @@
     "Curse of Binding": ARMOR.concat(["Elytra"])
     // Unbreaking, Mending, Curse of Vanishing: every item above (no entry = allowed on all)
   };
+  // Enchants that cannot share an item (Java 1.21). Each group is mutually exclusive.
+  const CONFLICT = [
+    ["Sharpness", "Smite", "Bane of Arthropods", "Density", "Breach"],
+    ["Protection", "Fire Protection", "Blast Protection", "Projectile Protection"],
+    ["Infinity", "Mending"], ["Fortune", "Silk Touch"], ["Depth Strider", "Frost Walker"],
+    ["Multishot", "Piercing"], ["Riptide", "Loyalty"], ["Riptide", "Channeling"]
+  ];
+  const clash = (a, b) => a !== b && CONFLICT.some(g => g.includes(a) && g.includes(b));
   const ROM = ["", "I", "II", "III", "IV", "V"];
   const itemSel = G("item");
   [["", "All items"]].concat(ITEMS.map(n => [n, n])).forEach(([v, t]) => { const o = document.createElement("option"); o.value = v; o.textContent = t; itemSel.appendChild(o); });
@@ -111,7 +119,7 @@
     let h = `Cheapest: <b>${r.total} levels</b> total, hardest step <b>${max}</b>.`;
     h += nv === null ? `<div class="dim">Listed order would hit Too Expensive.</div>` : nv > r.total ? `<div class="dim">Listed order costs ${nv} (saves ${nv - r.total}).</div>` : "";
     r.steps.forEach((s, i) => { h += `<div class="step">${i + 1}. ${s.a} + ${s.b} <b>= ${s.c}</b></div>`; });
-    h += `<div class="dim" style="margin-top:3px">Java rules. Conflicting enchants (Sharpness + Smite) are not checked.</div>`;
+    h += `<div class="dim" style="margin-top:3px">Java rules. Conflicting enchants (Sharpness + Smite, Infinity + Mending) are blocked.</div>`;
     out.innerHTML = h;
   }
 
@@ -125,7 +133,10 @@
       G("lvl").addEventListener("input", () => { ST.f.e_lvl = G("lvl").value; save(); });
       G("add").onclick = () => {
         if (books().length >= 8) return toast("Max 8 books");
-        books().push({ e: +G("sel").value, l: +G("lvl").value }); save(); render();
+        const e = +G("sel").value, bad = books().find(b => clash(EN[b.e][0], EN[e][0]));
+        if (bad) return toast(`${EN[e][0]} conflicts with ${EN[bad.e][0]}`);
+        if (books().some(b => b.e === e)) return toast(`${EN[e][0]} is already added`);
+        books().push({ e, l: +G("lvl").value }); save(); render();
       };
       G("clear").onclick = () => { ST.x.books = []; save(); render(); };
       G("pw").addEventListener("input", render);
